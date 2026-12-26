@@ -2,6 +2,7 @@ require('dotenv').config({ path: require('path').join(__dirname, '..', '.env') }
 const express = require('express');
 const cors = require('cors');
 const path = require('path');
+const fs = require('fs');
 const config = require('../config');
 
 // Simple rate limiting - temporarily disabled
@@ -40,6 +41,8 @@ app.use(cors({
     if (!origin) return callback(null, true);
     const isAllowed =
       allowedOrigins.includes(origin) ||
+      allowedOrigins.includes('*') ||
+      /^https:\/\/[a-z0-9-]+\.onrender\.com$/i.test(origin) ||
       /^http:\/\/192\.168\.[0-9]{1,3}\.[0-9]{1,3}:[0-9]{2,5}$/.test(origin) ||
       /^http:\/\/10\.[0-9]{1,3}\.[0-9]{1,3}\.[0-9]{1,3}:[0-9]{2,5}$/.test(origin) ||
       /^http:\/\/10\.0\.2\.2:[0-9]{2,5}$/.test(origin) ||
@@ -126,7 +129,18 @@ app.use((req, res, next) => {
   next();
 });
 
+const webDir = path.join(__dirname, '..', 'public');
+const webIndex = path.join(webDir, 'index.html');
+const hasWebApp = fs.existsSync(webIndex);
+
+if (hasWebApp) {
+  app.use(express.static(webDir));
+}
+
 app.get('/', (req, res) => {
+  if (hasWebApp) {
+    return res.sendFile(webIndex);
+  }
   res.send('ZapStock Backend API is running!');
 });
 
@@ -194,6 +208,9 @@ app.use('/api', fallbackRoutes);
 
 // 404 handler - ส่ง JSON แทน HTML
 app.use('*', (req, res) => {
+  if (hasWebApp && req.method === 'GET' && !req.originalUrl.startsWith('/api') && !req.originalUrl.startsWith('/uploads')) {
+    return res.sendFile(webIndex);
+  }
   res.status(404).json({
     success: false,
     error: 'Not Found',
