@@ -1,0 +1,21 @@
+services:
+  - type: web
+    name: zapstock-backend
+    env: node
+    plan: free
+    buildCommand: npm install
+    startCommand: npm start
+    rootDir: .
+    envVars:
+      - key: NODE_ENV
+        value: production
+      - key: CORS_ORIGINS
+        value: "*"
+      - key: JWT_SECRET
+        value: your-super-secret-jwt-key-2024-production
+      - key: DATABASE_URL
+        sync: false
+      - key: DATABASE_SSL
+        value: "true"
+      - key: PORT
+        value: 10000
